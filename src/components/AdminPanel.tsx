@@ -1,11 +1,72 @@
 import React, { useState } from 'react';
 import { 
   ShieldAlert, ShieldCheck, LogOut, Settings, Layout, Briefcase, 
-  FileText, Inbox, Save, Plus, Trash2, Edit2, Check, RefreshCw 
+  FileText, Inbox, Save, Plus, Trash2, Edit2, Check, RefreshCw, Upload
 } from 'lucide-react';
 import { 
-  AcademyInfo, Program, Coach, NewsArticle, Inquiry, SiteSettings, NewsType, ProgramLevel 
+  AcademyInfo, Program, Coach, NewsArticle, Inquiry, SiteSettings, NewsType, ProgramLevel, CalendarEvent 
 } from '../types';
+import ConfirmDialog from './ConfirmDialog';
+
+// Helper function to handle image upload, compression, and resizing
+const handleImageUpload = (
+  e: React.ChangeEvent<HTMLInputElement>, 
+  callback: (base64Url: string) => void,
+  setIsLoading?: (loading: boolean) => void
+) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (setIsLoading) setIsLoading(true);
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX_WIDTH = 900;
+      const MAX_HEIGHT = 900;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_WIDTH) {
+          height *= MAX_WIDTH / width;
+          width = MAX_WIDTH;
+        }
+      } else {
+        if (height > MAX_HEIGHT) {
+          width *= MAX_HEIGHT / height;
+          height = MAX_HEIGHT;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        // Filcolor background in case of transparent pngs
+        ctx.fillStyle = '#18181b'; 
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        
+        // Compress image to JPEG format with 0.72 quality to keep string space very small
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.72);
+        callback(compressedBase64);
+      }
+      if (setIsLoading) setIsLoading(false);
+    };
+    img.onerror = () => {
+      if (setIsLoading) setIsLoading(false);
+    };
+    img.src = event.target?.result as string;
+  };
+  reader.onerror = () => {
+    if (setIsLoading) setIsLoading(false);
+  };
+  reader.readAsDataURL(file);
+};
 
 interface AdminPanelProps {
   academyInfo: AcademyInfo;
@@ -16,6 +77,8 @@ interface AdminPanelProps {
   setCoaches: (coaches: Coach[]) => void;
   articles: NewsArticle[];
   setArticles: (articles: NewsArticle[]) => void;
+  calendarEvents: CalendarEvent[];
+  setCalendarEvents: React.Dispatch<React.SetStateAction<CalendarEvent[]>> | ((events: CalendarEvent[]) => void);
   inquiries: Inquiry[];
   setInquiries: (inqs: Inquiry[]) => void;
   settings: SiteSettings;
@@ -32,6 +95,8 @@ export default function AdminPanel({
   setCoaches,
   articles,
   setArticles,
+  calendarEvents,
+  setCalendarEvents,
   inquiries,
   setInquiries,
   settings,
@@ -39,7 +104,7 @@ export default function AdminPanel({
   onClose,
 }: AdminPanelProps) {
   const [passcode, setPasscode] = useState('');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => localStorage.getItem('teamcalgary_is_admin') === 'true');
   const [loginError, setLoginError] = useState('');
   const [activeSubTab, setActiveSubTab] = useState<'info' | 'programs' | 'coaches' | 'cms' | 'messages'>('info');
 
@@ -85,7 +150,34 @@ export default function AdminPanel({
     content: '',
     date: new Date().toISOString().split('T')[0],
     image: '',
+    images: [],
   });
+
+  const [isUploadingProg, setIsUploadingProg] = useState(false);
+  const [isUploadingCoach, setIsUploadingCoach] = useState(false);
+  const [isUploadingArt, setIsUploadingArt] = useState(false);
+
+  // Custom Confirm State
+  const [confirmState, setConfirmState] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    onConfirm: () => {},
+  });
+
+  const triggerConfirm = (title: string, message: string, onConfirm: () => void) => {
+    setConfirmState({
+      isOpen: true,
+      title,
+      message,
+      onConfirm,
+    });
+  };
 
   // PASSCODE validation
   const handleLogin = (e?: React.FormEvent) => {
@@ -93,6 +185,8 @@ export default function AdminPanel({
     // Use simple predefined password 'calgary123'
     if (passcode === 'calgary123' || passcode.toLowerCase() === 'admin') {
       setIsAuthenticated(true);
+      localStorage.setItem('teamcalgary_is_admin', 'true');
+      window.dispatchEvent(new Event('adminAuthChange'));
       setLoginError('');
     } else {
       setLoginError('가입 인증번호가 올바르지 않습니다. (데모 비밀번호: calgary123)');
@@ -101,6 +195,8 @@ export default function AdminPanel({
 
   const bypassLogin = () => {
     setIsAuthenticated(true);
+    localStorage.setItem('teamcalgary_is_admin', 'true');
+    window.dispatchEvent(new Event('adminAuthChange'));
     setLoginError('');
   };
 
@@ -161,9 +257,14 @@ export default function AdminPanel({
   };
 
   const handleDeleteProgram = (id: string) => {
-    if (confirm('이 교육과정을 아카데미 사이트에서 삭제하시겠습니까?')) {
-      setPrograms(programs.filter(p => p.id !== id));
-    }
+    const program = programs.find(p => p.id === id);
+    triggerConfirm(
+      '교육과정 삭제',
+      `"${program?.title || '이 교육과정'}"을(를) 아카데미 사이트에서 정말 삭제하시겠습니까?`,
+      () => {
+        setPrograms(programs.filter(p => p.id !== id));
+      }
+    );
   };
 
   // Coach CMS CRUD
@@ -218,9 +319,14 @@ export default function AdminPanel({
   };
 
   const handleDeleteCoach = (id: string) => {
-    if (confirm('이 코치 프로필을 아카데미 스태프에서 지우시겠습니까?')) {
-      setCoaches(coaches.filter(c => c.id !== id));
-    }
+    const coach = coaches.find(c => c.id === id);
+    triggerConfirm(
+      '코치 프로필 삭제',
+      `"${coach?.name || '이 코치'}" 코치 프로필을 아카데미 스태프에서 정말 삭제하시겠습니까?`,
+      () => {
+        setCoaches(coaches.filter(c => c.id !== id));
+      }
+    );
   };
 
   // CMS Article CRUD
@@ -234,12 +340,14 @@ export default function AdminPanel({
         type: artForm.type, 
         content: artForm.content, 
         image: artForm.image,
+        images: artForm.images || [],
         date: artForm.date
       } : a));
       setEditingArtId(null);
     } else {
       const newA: NewsArticle = {
         ...artForm,
+        images: artForm.images || [],
         id: `art-${Date.now()}`,
         views: 0
       };
@@ -253,6 +361,7 @@ export default function AdminPanel({
       content: '',
       date: new Date().toISOString().split('T')[0],
       image: '',
+      images: [],
     });
   };
 
@@ -264,13 +373,19 @@ export default function AdminPanel({
       content: a.content,
       date: a.date,
       image: a.image || '',
+      images: a.images || (a.image ? [a.image] : []),
     });
   };
 
   const handleDeleteArticle = (id: string) => {
-    if (confirm('이 뉴스보드 게시물을 사이트에서 완전히 삭제하시겠습니까?')) {
-      setArticles(articles.filter(a => a.id !== id));
-    }
+    const article = articles.find(a => a.id === id);
+    triggerConfirm(
+      '소식 게시물 삭제',
+      `"${article?.title || '이 게시물'}" 뉴스보드 게시물을 사이트에서 정말 완전히 삭제하시겠습니까?`,
+      () => {
+        setArticles(articles.filter(a => a.id !== id));
+      }
+    );
   };
 
   // Parent Message / Inquiries status changes
@@ -284,9 +399,14 @@ export default function AdminPanel({
   };
 
   const handleDeleteInquiry = (id: string) => {
-    if (confirm('이 수신 상담 문의 내역을 데이터베이스에서 영구 삭제하시겠습니까?')) {
-      setInquiries(inquiries.filter(img => img.id !== id));
-    }
+    const inquiry = inquiries.find(img => img.id === id);
+    triggerConfirm(
+      '상담 문의 내역 삭제',
+      `"${inquiry?.name || '이 상담건'}" 수신 상담 문의 내역을 정말 데이터베이스에서 영구 삭제하시겠습니까?`,
+      () => {
+        setInquiries(inquiries.filter(img => img.id !== id));
+      }
+    );
   };
 
 
@@ -373,7 +493,11 @@ export default function AdminPanel({
 
         <div className="flex items-center space-x-2">
           <button 
-            onClick={() => setIsAuthenticated(false)}
+            onClick={() => {
+              setIsAuthenticated(false);
+              localStorage.removeItem('teamcalgary_is_admin');
+              window.dispatchEvent(new Event('adminAuthChange'));
+            }}
             className="px-3.5 py-2 hover:bg-white/5 border border-stone-800 rounded-xl text-xs font-bold text-stone-400 hover:text-white transition-all flex items-center space-x-1"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />
@@ -762,7 +886,7 @@ export default function AdminPanel({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] text-stone-400 font-bold mb-1">고가 한도 수강 단가 (가격 표시)</label>
                     <input 
@@ -782,6 +906,48 @@ export default function AdminPanel({
                       onChange={e => setProgForm(prev => ({ ...prev, image: e.target.value }))}
                       className="w-full p-2 py-2 bg-stone-900 border border-stone-700 rounded-xl text-xs text-white font-mono"
                     />
+                  </div>
+                </div>
+
+                {/* Direct Image File Upload for Programs */}
+                <div>
+                  <label className="block text-[11px] text-stone-400 font-bold mb-1.5">
+                    프로그램/강습 홍보 사진 직접 업로드 (Optional)
+                  </label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="border border-dashed border-stone-800 hover:border-amber-500/50 bg-stone-900/40 rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors relative min-h-[80px]">
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        onChange={e => handleImageUpload(e, (base64) => setProgForm(prev => ({ ...prev, image: base64 })), setIsUploadingProg)}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
+                        disabled={isUploadingProg}
+                      />
+                      {isUploadingProg ? (
+                        <div className="flex flex-col items-center justify-center space-y-1">
+                          <RefreshCw className="w-4 h-4 text-amber-500 animate-spin" />
+                          <span className="text-[10px] text-stone-400">압축 최적화 적용 중...</span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center">
+                          <Upload className="w-4 h-4 text-stone-500 hover:text-amber-500 mb-1" />
+                          <span className="text-xs text-stone-300 font-bold">강습 포스터/사진 파일 선택</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="bg-stone-900 border border-stone-800 p-2 rounded-xl flex items-center justify-center h-[80px]">
+                      {progForm.image ? (
+                        <img 
+                          src={progForm.image} 
+                          alt="Program Preview" 
+                          className="h-full object-contain rounded border border-white/5"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-stone-600">등록된 이미지 없음</span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -899,7 +1065,7 @@ export default function AdminPanel({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] text-stone-400 font-bold mb-1">코치 프로필 전면 사진 주소 (URL)</label>
                     <input 
@@ -919,6 +1085,48 @@ export default function AdminPanel({
                       placeholder="예: 가드 전술, 레이업교정, 체력강화"
                       className="w-full p-2 py-2 bg-stone-900 border border-stone-700 rounded-xl text-xs text-white"
                     />
+                  </div>
+                </div>
+
+                {/* Direct Portrait File Upload for Coaches */}
+                <div>
+                  <label className="block text-[11px] text-stone-400 font-bold mb-1.5">
+                    코치 프로필 전용 인물 사진 직접 업로드 (Optional)
+                  </label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="border border-dashed border-stone-800 hover:border-amber-500/50 bg-stone-900/40 rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-colors relative min-h-[80px]">
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        onChange={e => handleImageUpload(e, (base64) => setCoachForm(prev => ({ ...prev, image: base64 })), setIsUploadingCoach)}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
+                        disabled={isUploadingCoach}
+                      />
+                      {isUploadingCoach ? (
+                        <div className="flex flex-col items-center justify-center space-y-1">
+                          <RefreshCw className="w-4 h-4 text-amber-500 animate-spin" />
+                          <span className="text-[10px] text-stone-400">압축 최적화 적용 중...</span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center">
+                          <Upload className="w-4 h-4 text-stone-500 hover:text-amber-500 mb-1" />
+                          <span className="text-xs text-stone-300 font-bold">인물 사진 파일 선택</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="bg-stone-900 border border-stone-800 p-2 rounded-xl flex items-center justify-center h-[80px]">
+                      {coachForm.image ? (
+                        <img 
+                          src={coachForm.image} 
+                          alt="Coach portrait preview" 
+                          className="h-full object-contain rounded-full aspect-square border border-white/5"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-stone-600 font-medium">등록된 사진 없음</span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -1048,14 +1256,108 @@ export default function AdminPanel({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-stone-400 font-bold mb-1">기사 배너 이미지 주소 URL</label>
-                  <input 
-                    type="text" 
-                    value={artForm.image}
-                    onChange={e => setArtForm(prev => ({ ...prev, image: e.target.value }))}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full p-2 py-2 bg-stone-900 border border-stone-700 rounded-xl text-xs text-white font-mono"
-                  />
+                  <label className="block text-[11px] text-stone-400 font-bold mb-2 flex items-center justify-between">
+                    <span>기사 이미지 첨부 (대표 사진을 시작으로 최대 3장까지 등록 가능)</span>
+                    <span className="text-[10px] text-zinc-500">{(artForm.images || []).filter(Boolean).length} / 3 장 선택됨</span>
+                  </label>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {[0, 1, 2].map((idx) => {
+                      const currentImg = artForm.images?.[idx] || '';
+                      return (
+                        <div key={idx} className="bg-stone-900/40 border border-stone-880/70 rounded-xl p-3 space-y-2 flex flex-col justify-between">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] text-amber-500 font-black uppercase tracking-wider">
+                              {idx === 0 ? '대표 사진 (첫 번째)' : `${idx + 1}번째 사진`}
+                            </span>
+                            {currentImg && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updated = [...(artForm.images || [])];
+                                  updated[idx] = '';
+                                  const compacted = updated.filter(Boolean);
+                                  setArtForm(prev => ({
+                                    ...prev,
+                                    image: compacted[0] || '',
+                                    images: compacted
+                                  }));
+                                }}
+                                className="text-[10px] text-red-450 hover:text-red-400 font-bold"
+                              >
+                                삭제
+                              </button>
+                            )}
+                          </div>
+
+                          {currentImg ? (
+                            <div className="relative h-20 rounded-lg overflow-hidden border border-white/5 bg-zinc-950 flex items-center justify-center">
+                              <img 
+                                src={currentImg} 
+                                alt={`${idx + 1}번째 미리보기`} 
+                                className="h-full object-contain rounded" 
+                                referrerPolicy="no-referrer"
+                              />
+                              <span className="absolute bottom-1 right-1.5 text-[8px] bg-black/85 px-1 py-0.5 rounded text-stone-400 font-mono">
+                                {currentImg.startsWith('data:') ? '업로드됨' : '외부 링크'}
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="h-20 border border-dashed border-stone-800 rounded-lg flex flex-col items-center justify-center text-center relative group hover:border-amber-500/50 transition-colors">
+                              <input 
+                                type="file" 
+                                accept="image/*"
+                                onChange={e => {
+                                  handleImageUpload(e, (base64) => {
+                                    const updated = [...(artForm.images || [])];
+                                    updated[idx] = base64;
+                                    const compacted = updated.filter(Boolean);
+                                    setArtForm(prev => ({
+                                      ...prev,
+                                      image: compacted[0] || '',
+                                      images: compacted
+                                    }));
+                                  }, setIsUploadingArt);
+                                }}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                disabled={isUploadingArt}
+                              />
+                              {isUploadingArt ? (
+                                <div className="flex flex-col items-center justify-center space-y-1">
+                                  <RefreshCw className="w-4 h-4 text-amber-500 animate-spin" />
+                                  <span className="text-[9px] text-stone-400 animate-pulse">최적화 중...</span>
+                                </div>
+                              ) : (
+                                <>
+                                  <Upload className="w-4 h-4 text-stone-600 group-hover:text-amber-500 transition-colors mb-1" />
+                                  <span className="text-[11px] font-bold text-stone-400 group-hover:text-white transition-colors">사진 파일 선택</span>
+                                </>
+                              )}
+                            </div>
+                          )}
+
+                          {/* URL input fallback */}
+                          <input 
+                            type="text" 
+                            value={currentImg.startsWith('data:') ? '' : currentImg}
+                            onChange={e => {
+                              const updated = [...(artForm.images || [])];
+                              updated[idx] = e.target.value;
+                              const compacted = updated.filter(Boolean);
+                              setArtForm(prev => ({
+                                ...prev,
+                                image: compacted[0] || '',
+                                images: compacted
+                              }));
+                            }}
+                            placeholder={currentImg.startsWith('data:') ? '파일 업로드 완료' : '또는 사진 URL 입력'}
+                            disabled={currentImg.startsWith('data:')}
+                            className="w-full px-2 py-1 bg-stone-950 border border-stone-700/60 rounded-lg text-[10px] text-stone-300 font-mono focus:border-amber-500 outline-none"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div>
@@ -1232,6 +1534,20 @@ export default function AdminPanel({
           )}
 
         </div>
+
+        {/* Custom Confirmation Modal */}
+        <ConfirmDialog
+          isOpen={confirmState.isOpen}
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmText="확인"
+          cancelText="취소"
+          isDamage={true}
+          onConfirm={confirmState.onConfirm}
+          onCancel={() => {
+            setConfirmState((prev) => ({ ...prev, isOpen: false }));
+          }}
+        />
 
       </div>
 

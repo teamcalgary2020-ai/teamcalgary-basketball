@@ -49,6 +49,7 @@ export interface NewsArticle {
   content: string;
   date: string;
   image?: string;
+  images?: string[];
   views: number;
 }
 
@@ -62,6 +63,17 @@ export interface Inquiry {
   message: string;
   date: string;
   status: 'pending' | 'completed';
+}
+
+export type CalendarEventType = 'regular' | 'special' | 'game' | 'off';
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  time?: string; // e.g., "14:00 - 16:00"
+  description?: string;
+  type: CalendarEventType;
 }
 
 export interface SiteSettings {

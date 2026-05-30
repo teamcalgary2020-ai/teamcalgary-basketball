@@ -5,9 +5,10 @@ import {
   initialCoaches, 
   initialArticles, 
   initialSettings,
-  initialInquiries 
+  initialInquiries,
+  initialCalendarEvents
 } from './data/initialData';
-import { AcademyInfo, Program, Coach, NewsArticle, Inquiry, SiteSettings } from './types';
+import { AcademyInfo, Program, Coach, NewsArticle, Inquiry, SiteSettings, CalendarEvent } from './types';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Programs from './components/Programs';
@@ -15,6 +16,7 @@ import Coaches from './components/Coaches';
 import GalleryNews from './components/GalleryNews';
 import Contact from './components/Contact';
 import AdminPanel from './components/AdminPanel';
+import ConfirmDialog from './components/ConfirmDialog';
 
 import { 
   Instagram, Youtube, MessageSquare, Phone, MapPin, 
@@ -184,11 +186,17 @@ export default function App() {
     return saved ? JSON.parse(saved) : initialSettings;
   });
 
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(() => {
+    const saved = localStorage.getItem('teamcalgary_calendar_events');
+    return saved ? JSON.parse(saved) : initialCalendarEvents;
+  });
+
   // UI state
   const [activeTab, setActiveTab] = useState<string>('home');
   const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
   const [preselectedProgram, setPreselectedProgram] = useState<string>('');
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   // Sync states with localStorage on changes
   useEffect(() => {
@@ -215,6 +223,10 @@ export default function App() {
     localStorage.setItem('teamcalgary_settings', JSON.stringify(settings));
   }, [settings]);
 
+  useEffect(() => {
+    localStorage.setItem('teamcalgary_calendar_events', JSON.stringify(calendarEvents));
+  }, [calendarEvents]);
+
   // Handle scroll event to show scroll to top button
   useEffect(() => {
     const handleScroll = () => {
@@ -233,24 +245,28 @@ export default function App() {
 
   // Reset to initial app defaults (For testing the editable demo)
   const handleResetData = () => {
-    if (confirm('아카데미 원래 홍보 설정(피닉스 선즈 테마 및 기본값)으로 원상 복구하시겠습니까?\n작성하신 모든 맞춤 공지와 기사가 리셋됩니다.')) {
-      localStorage.removeItem('teamcalgary_academy_info');
-      localStorage.removeItem('teamcalgary_programs');
-      localStorage.removeItem('teamcalgary_coaches');
-      localStorage.removeItem('teamcalgary_articles');
-      localStorage.removeItem('teamcalgary_inquiries');
-      localStorage.removeItem('teamcalgary_settings');
+    setResetConfirmOpen(true);
+  };
 
-      setAcademyInfo(initialAcademyInfo);
-      setPrograms(initialPrograms);
-      setCoaches(initialCoaches);
-      setArticles(initialArticles);
-      setInquiries(initialInquiries);
-      setSettings(initialSettings);
-      
-      setActiveTab('home');
-      setIsAdminOpen(false);
-    }
+  const executeResetData = () => {
+    localStorage.removeItem('teamcalgary_academy_info');
+    localStorage.removeItem('teamcalgary_programs');
+    localStorage.removeItem('teamcalgary_coaches');
+    localStorage.removeItem('teamcalgary_articles');
+    localStorage.removeItem('teamcalgary_inquiries');
+    localStorage.removeItem('teamcalgary_settings');
+    localStorage.removeItem('teamcalgary_calendar_events');
+
+    setAcademyInfo(initialAcademyInfo);
+    setPrograms(initialPrograms);
+    setCoaches(initialCoaches);
+    setArticles(initialArticles);
+    setInquiries(initialInquiries);
+    setSettings(initialSettings);
+    setCalendarEvents(initialCalendarEvents);
+    
+    setActiveTab('home');
+    setIsAdminOpen(false);
   };
 
   // Callback to navigate and pre-fill inquiry sheets
@@ -327,6 +343,8 @@ export default function App() {
               setCoaches={setCoaches}
               articles={articles}
               setArticles={setArticles}
+              calendarEvents={calendarEvents}
+              setCalendarEvents={setCalendarEvents}
               inquiries={inquiries}
               setInquiries={setInquiries}
               settings={settings}
@@ -370,6 +388,9 @@ export default function App() {
               {/* Gallery / Announcement Snippets */}
               <GalleryNews 
                 articles={articles.slice(0, 3)} 
+                setArticles={setArticles}
+                calendarEvents={calendarEvents}
+                setCalendarEvents={setCalendarEvents}
                 settings={settings} 
               />
               
@@ -389,7 +410,13 @@ export default function App() {
           )}
 
           {activeTab === 'news' && (
-            <GalleryNews articles={articles} settings={settings} />
+            <GalleryNews 
+              articles={articles} 
+              setArticles={setArticles} 
+              calendarEvents={calendarEvents}
+              setCalendarEvents={setCalendarEvents}
+              settings={settings} 
+            />
           )}
 
           {activeTab === 'contact' && (
@@ -567,6 +594,18 @@ export default function App() {
           <ChevronUp className="w-5 h-5" />
         </button>
       )}
+
+      {/* Database Reset Dialog */}
+      <ConfirmDialog
+        isOpen={resetConfirmOpen}
+        title="편집 내역 전체 리셋"
+        message="아카데미 원래 홍보 설정(기본값 및 피닉스 선즈 테마)으로 완벽하게 원상 복원하시겠습니까?&#10;&#10;작성하신 모든 소식 기사, 등록 상담 내역, 맟춤 아카데미 정보 등의 로컬 변경 세션 정보가 영구 소실됩니다."
+        confirmText="전체 초기화"
+        cancelText="돌아가기"
+        isDamage={true}
+        onConfirm={executeResetData}
+        onCancel={() => setResetConfirmOpen(false)}
+      />
 
     </div>
   );

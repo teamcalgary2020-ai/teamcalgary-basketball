@@ -1,4 +1,4 @@
-import { AcademyInfo, Program, Coach, NewsArticle, SiteSettings, Inquiry } from '../types';
+import { AcademyInfo, Program, Coach, NewsArticle, SiteSettings, Inquiry, CalendarEvent } from '../types';
 
 export const initialAcademyInfo: AcademyInfo = {
   name: "teamcalgary 농구아카데미",
@@ -169,6 +169,113 @@ export const initialInquiries: Inquiry[] = [
     message: "현재 학교 대표팀 동아리에서 활동 중입니다. 체력 훈련 수준과 주말 엘리트 훈련 일정 안내 부탁드립니다.",
     date: "2026-05-28",
     status: "completed"
+  }
+];
+
+export const initialCalendarEvents: CalendarEvent[] = [
+  {
+    id: "cal-1",
+    title: "유소년 주말정규반 토요 강습",
+    date: "2026-05-02",
+    time: "14:00 - 16:30",
+    description: "JCS High School 실내 체육관. 개인 기본기 파트 트레이닝 및 하프코트 5:5 연습 경기 체격 훈련.",
+    type: "regular"
+  },
+  {
+    id: "cal-2",
+    title: "유소년 주말정규반 일요 강습",
+    date: "2026-05-03",
+    time: "15:00 - 17:30",
+    description: "St. Francis High School 원정 강습. 슛 메커니즘 교정 및 패싱 콤보 집중 전술 지도.",
+    type: "regular"
+  },
+  {
+    id: "cal-3",
+    title: "대표팀 전술 스킬 클리닉",
+    date: "2026-05-09",
+    time: "17:00 - 19:30",
+    description: "엘리트 대표팀 스파링 경기 분석 및 프레싱 디펜스 완벽 전술 수행 연습.",
+    type: "special"
+  },
+  {
+    id: "cal-4",
+    title: "유소년 주말정규반 토요 강습",
+    date: "2026-05-16",
+    time: "14:00 - 16:30",
+    description: "JCS High School 실내 체육관. 레이업 레이스 챌린지 및 스피드 드리블 연계 수업.",
+    type: "regular"
+  },
+  {
+    id: "cal-5",
+    title: "Victoria Day 대체 휴무",
+    date: "2026-05-18",
+    time: "종일",
+    description: "빅토리아 데이 법정 공휴일로 인한 아카데미 행정실 전체 정기 휴무 및 개인강습 휴강.",
+    type: "off"
+  },
+  {
+    id: "cal-6",
+    title: "유소년 주말정규반 토요 강습",
+    date: "2026-05-23",
+    time: "14:00 - 16:30",
+    description: "JCS High School 강습. 바운스 패스 마스터링 및 돌파 후 킥아웃 패스 디시전 모의 연습.",
+    type: "regular"
+  },
+  {
+    id: "cal-7",
+    title: "캘거리 Spring 유소년 컵 16강전",
+    date: "2026-05-30",
+    time: "10:00 - 14:00",
+    description: "CMBA 주최 봄 유소년 최강전 토너먼트 16강 대표팀 출전. 학생들은 대표팀 유니폼과 서포터 의상을 지참해주시기 바랍니다.",
+    type: "game"
+  },
+  {
+    id: "cal-8",
+    title: "유소년 주말정규반 일요 강습",
+    date: "2026-05-31",
+    time: "15:00 - 17:30",
+    description: "St. Francis High School 실내 코트. 아웃오브바운즈 전술 및 인바운드 플레이 반복 슛 게임.",
+    type: "regular"
+  },
+  {
+    id: "cal-9",
+    title: "여름방학 5주 집중특강 사전 선착순 접수 시작",
+    date: "2026-06-01",
+    time: "09:00",
+    description: "홈페이지 및 카카오톡 상담을 통해 여름방학 5주 집중 프로그램 (Gr. 3-5 유아성장, Gr. 5-9 농구스킬) 얼리버드 선착순 마감 접수가 시작됩니다.",
+    type: "special"
+  },
+  {
+    id: "cal-10",
+    title: "유소년 주말정규반 토요 강습",
+    date: "2026-06-06",
+    time: "14:00 - 16:30",
+    description: "JCS High School 실내체육관. 파트너 볼핸들링 드릴 및 풀업 점퍼 콤비네이션 훈련.",
+    type: "regular"
+  },
+  {
+    id: "cal-11",
+    title: "유소년 주말정규반 일요 강습",
+    date: "2026-06-07",
+    time: "15:00 - 17:30",
+    description: "St. Francis High School. 일대일 포스트업 자세 축 다리 활용 및 미들레인지 고학년 실전 훈련.",
+    type: "regular"
+  },
+  {
+    id: "cal-12",
+    title: "여름방학 정기 코칭스태프 워크숍 교육",
+    date: "2026-06-15",
+    time: "10:00 - 18:00",
+    description: "캘거리 코칭스태프 안전 응급처치 교육 이수 및 캐나다 농구 1급 코칭 심화 전술 공유 세미나 진행.",
+    type: "special"
+  },
+  {
+    id: "cal-13",
+    title: "대표팀 CMBA 봄 정규리그 마지막 홈경기",
+    date: "2026-06-20",
+    time: "13:00",
+    description: "마지막 홈 클로징 매치. 우리 유소년 선수들을 위해 학부모 응원단 여러분의 많은 격려를 부탁드립니다.",
+    type: "game"
   }
 ];
 
