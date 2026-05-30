@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700;1,800;1,900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sport: 'Outfit', 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* Custom design classes to support the Artistic Flair theme */
+.text-stroke-white {
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.75);
+  color: transparent;
+}
+
+.text-stroke-brand {
+  -webkit-text-stroke: 1.5px var(--brand-secondary);
+  color: transparent;
+}
+
+.text-hero-basketball {
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.03);
+  transition: all 0.3s ease;
+}
+
+.text-hero-basketball:hover {
+  -webkit-text-stroke-color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.06);
+}
+
+.skew-btn {
+  border-radius: 12px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.skew-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+.skew-btn-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

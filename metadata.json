@@ -1,0 +1,6 @@
+{
+  "name": "teamcalgary 농구아카데미",
+  "description": "명문 유소년 및 엘리트 농구 아카데미, teamcalgary 농구아카데미의 공식 웹사이트입니다. 일지, 스케줄, 코치진 소개 및 온라인 CMS 관리 기능을 제공합니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
