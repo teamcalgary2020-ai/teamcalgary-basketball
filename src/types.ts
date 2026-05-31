@@ -65,7 +65,7 @@ export interface Inquiry {
   status: 'pending' | 'completed';
 }
 
-export type CalendarEventType = 'regular' | 'special' | 'game' | 'off';
+export type CalendarEventType = 'spring' | 'fall' | 'summer' | 'game' | 'event' | 'off';
 
 export interface CalendarEvent {
   id: string;

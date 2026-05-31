@@ -43,7 +43,7 @@ export default function Coaches({ coaches, settings }: CoachesProps) {
           <div className="space-y-8">
             {/* 1. Head Coach & Main Coach (Large Highlight Cards) */}
             {headAndMain.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
                 {headAndMain.map((coach) => (
                   <div 
                     key={coach.id}

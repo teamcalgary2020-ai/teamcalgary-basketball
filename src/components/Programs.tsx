@@ -14,7 +14,6 @@ export default function Programs({ programs, settings, onInquireClick }: Program
   const levels: { id: 'All' | ProgramLevel; label: string }[] = [
     { id: 'All', label: '전체 클래스' },
     { id: 'Regular', label: '유소년 정규반' },
-    { id: 'Special', label: '여름특강' },
     { id: 'Elite', label: '대표팀' },
     { id: 'Private', label: '프라이빗 레슨' },
   ];
@@ -115,11 +114,18 @@ export default function Programs({ programs, settings, onInquireClick }: Program
                           <ul className="space-y-2.5 text-xs text-zinc-400">
                             <li className="flex items-start">
                               <span className="text-zinc-500 font-bold w-16 shrink-0">대상:</span>
-                              <span className="text-zinc-200">G1-G9<br/><span className="text-zinc-500 text-[10px]">(학년 및 수준별 분반 편성)</span></span>
+                              <span className="text-zinc-200">G1-G9 (2019년생-2011년생)<br/><span className="text-zinc-500 text-[10px]">(학년 및 수준별 분반 편성)</span></span>
                             </li>
-                            <li className="flex items-center">
+                            <li className="flex items-start">
                               <span className="text-zinc-500 font-bold w-16 shrink-0">정원:</span>
-                              <span className="text-zinc-200">클래스별 소그룹 최대 12~14명 <span className="text-amber-500 font-bold">(선착순 마감)</span></span>
+                              <span className="text-zinc-200">
+                                U9/U11 클래스 소그룹 최대 12명 <span className="text-amber-500 font-bold">(선착순 마감)</span><br/>
+                                U13/U15 클래스 최대 16명 <span className="text-amber-500 font-bold">(선착순 마감)</span>
+                              </span>
+                            </li>
+                            <li className="flex items-start">
+                              <span className="text-zinc-500 font-bold w-16 shrink-0">강사:</span>
+                              <span className="text-emerald-400 font-extrabold flex items-center gap-1">모든 수업은 메인코치 1명 + 서브코치 1명이 함께 진행합니다. 🏀</span>
                             </li>
                             <li className="flex items-center">
                               <span className="text-zinc-500 font-bold w-16 shrink-0">기간:</span>
@@ -133,21 +139,34 @@ export default function Programs({ programs, settings, onInquireClick }: Program
                               <span className="text-zinc-500 font-bold w-16 shrink-0">할인:</span>
                               <span className="text-emerald-400 font-extrabold">형제/자매 추가 등록 시 10% 즉시 OFF 🎁</span>
                             </li>
+                            <li className="flex items-start">
+                              <span className="text-zinc-500 font-bold w-16 shrink-0">주 2회:</span>
+                              <span className="text-emerald-400 font-extrabold">토/일 주 2회 등록 가능 (20% 특별 대폭 할인) ⚡</span>
+                            </li>
                             <li className="flex items-center">
                               <span className="text-zinc-500 font-bold w-16 shrink-0">혜택:</span>
                               <span className="text-emerald-400 font-bold">무료 1회 시범 수업(Tryout) 제공</span>
                             </li>
                           </ul>
+
+                          {/* 실력별 유연한 분반 가이드라인 */}
+                          <div className="mt-4 p-3 bg-zinc-900 border border-white/5 space-y-1.5">
+                            <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest block font-mono">📢 정규반 수준별 클래스 조율 원칙</span>
+                            <p className="text-zinc-300 text-[11px] leading-relaxed">
+                              정규반은 연령/나이 기준으로 우선 분반되어 있지만, <strong className="text-white">학생의 농구 숙련도 및 실력에 따라 원하는 자녀는 상위 클래스로 올려서 등록하여 참가가 상시 가능</strong>합니다. (*단, 기준 연령 밑으로 하향 등록하는 것은 불가능합니다.)
+                            </p>
+                          </div>
                         </div>
  
                         {/* 2. 수업 시간 및 장소 설명 */}
-                        <div className="bg-zinc-950/80 p-5 border border-white/5 rounded-2xl flex flex-col justify-between">
-                          <div className="space-y-2">
-                            <h4 className="text-xs font-black text-zinc-400 uppercase tracking-wider border-b border-white/5 pb-2">
+                        <div className="bg-zinc-950/85 px-4 py-3 border border-amber-500/20 rounded-xl flex items-center gap-3">
+                          <MapPin className="w-5 h-5 text-amber-500 shrink-0" />
+                          <div className="space-y-0.5">
+                            <h4 className="text-[11px] font-black text-white uppercase tracking-wider">
                               2. 수업 시간 및 장소 (Schedule & Location)
                             </h4>
-                            <p className="text-[11px] text-zinc-400 leading-relaxed">
-                              각 수업은 캘거리 현지의 정식 규격 고등학교 체육관 대관을 통해 안전하게 진행됩니다. 아래 학교명을 클릭하시면 구글 지도로 이동하여 정확한 길 찾기 경로를 바로 파악하실 수 있습니다.
+                            <p className="text-[10px] text-zinc-400 leading-snug">
+                              캘거리 현지의 정식 규격 고등학교 체육관 대관 진행. 학교명을 클릭하시면 구글 지도로 자동 연동되어 길 찾기 경로를 확인하실 수 있습니다.
                             </p>
                           </div>
                         </div>
@@ -176,16 +195,16 @@ export default function Programs({ programs, settings, onInquireClick }: Program
                             </div>
                           </div>
                           
-                          <div className="space-y-1.5">
-                            <span className="block text-[10px] text-zinc-500 font-bold uppercase">토요일 수업 장소:</span>
+                          <div className="space-y-2">
+                            <span className="block text-[10px] text-amber-500 font-extrabold uppercase tracking-wider">📍 토요일 수업 장소 (클릭 시 길찾기) :</span>
                             <a 
                               href="https://maps.google.com/?q=Joane+Cardinal-Schubert+High+School+Calgary"
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center justify-between text-xs px-3.5 py-2.5 bg-zinc-900 hover:bg-amber-500/10 text-zinc-200 transition-colors border border-white/5 rounded-xl font-extrabold"
+                              className="flex items-center justify-between text-xs px-3.5 py-3 bg-gradient-to-r from-zinc-900 to-zinc-950 hover:from-amber-500/10 hover:to-amber-500/5 text-amber-400 font-extrabold transition-all border border-amber-500/30 rounded-xl shadow-lg ring-1 ring-amber-500/10 hover:border-amber-500/60 active:scale-[0.98]"
                             >
-                              <span className="truncate">🏫 Joane Cardinal-Schubert</span>
-                              <span className="text-[10px] text-amber-500 font-black shrink-0 ml-2">길찾기 →</span>
+                              <span className="truncate">🏫 Joane Cardinal-Schubert HS</span>
+                              <span className="text-[10px] text-amber-500 font-black shrink-0 ml-2 animate-pulse">지도보기 ➔</span>
                             </a>
                           </div>
                         </div>
@@ -215,16 +234,16 @@ export default function Programs({ programs, settings, onInquireClick }: Program
                             </div>
                           </div>
                           
-                          <div className="space-y-1.5">
-                            <span className="block text-[10px] text-zinc-500 font-bold uppercase">일요일 수업 장소:</span>
+                          <div className="space-y-2">
+                            <span className="block text-[10px] text-emerald-400 font-extrabold uppercase tracking-wider">📍 일요일 수업 장소 (클릭 시 길찾기) :</span>
                             <a 
                               href="https://maps.google.com/?q=St.+Francis+High+School+Calgary"
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center justify-between text-xs px-3.5 py-2.5 bg-zinc-900 hover:bg-emerald-500/10 text-zinc-200 transition-colors border border-white/5 rounded-xl font-extrabold"
+                              className="flex items-center justify-between text-xs px-3.5 py-3 bg-gradient-to-r from-zinc-900 to-zinc-950 hover:from-emerald-500/10 hover:to-emerald-500/5 text-emerald-400 font-extrabold transition-all border border-emerald-500/30 rounded-xl shadow-lg ring-1 ring-emerald-500/10 hover:border-emerald-500/60 active:scale-[0.98]"
                             >
                               <span className="truncate">🏫 St. Francis High School</span>
-                              <span className="text-[10px] text-emerald-400 font-black shrink-0 ml-2">길찾기 →</span>
+                              <span className="text-[10px] text-emerald-400 font-black shrink-0 ml-2 animate-pulse">지도보기 ➔</span>
                             </a>
                           </div>
                         </div>
@@ -274,7 +293,7 @@ export default function Programs({ programs, settings, onInquireClick }: Program
                                 </div>
                                 <div className="flex items-center">
                                   <span className="text-emerald-400 font-bold w-16 shrink-0 text-[11px]">강습 요금:</span>
-                                  <span className="text-white font-black text-sm">$389 (10회 전 수업 포함)</span>
+                                  <span className="text-white font-black text-sm">$389 (1시간 수업 × 총 10회)</span>
                                 </div>
                               </div>
                             </div>
@@ -324,9 +343,6 @@ export default function Programs({ programs, settings, onInquireClick }: Program
                             </div>
                           </div>
                           
-                          <div className="p-2 bg-amber-500/5 text-[10px] text-amber-500 font-bold border border-amber-500/10 text-center">
-                            🏅 수강 혜택: 동기부여와 목표 달성을 돕는 전문 기술 영상 촬영 제공
-                          </div>
                         </div>
                       </div>
 
@@ -420,14 +436,16 @@ export default function Programs({ programs, settings, onInquireClick }: Program
                             PREMIUM SELECTION
                           </div>
                           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                            <div className="shrink-0">
+                            <div className="shrink-0 max-w-sm">
                               <span className="text-[10px] text-amber-500 font-black tracking-wider uppercase block mb-1">ELITE TEAM MEMBERSHIP</span>
                               <h4 className="text-xl sm:text-2xl font-black text-white italic tracking-tight font-sport">
                                 대표팀 참가 비용
                               </h4>
-                              <p className="text-3xl sm:text-4xl font-black text-amber-400 font-sport mt-2 flex items-baseline">
-                                CAD $600
-                                <span className="text-zinc-500 text-xs font-bold font-sans ml-2">/ 시즌 패키지 포함</span>
+                              <p className="text-2xl sm:text-3xl font-black text-amber-400 font-sport mt-2 leading-tight">
+                                정규수업료 10%할인 + $450
+                              </p>
+                              <p className="text-zinc-400 text-xs mt-1.5 font-medium leading-relaxed">
+                                *(기존 정규 수업 등록 필수) 주 1회 연습 + 대회 참가비 + 대표팀 유니폼 + 티셔츠 + 후드가 모두 포함된 시즌 가격입니다.
                               </p>
                             </div>
                             

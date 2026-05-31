@@ -33,6 +33,11 @@ export default function App() {
         let updated = { ...parsed };
         let hasChanges = false;
         
+        if (parsed.heroTitle === "CALGARY BASKETBALL" || !parsed.heroTitle) {
+          updated.heroTitle = "BASKETBALL ACADEMY";
+          hasChanges = true;
+        }
+
         if (
           !parsed.phone || 
           parsed.phone.includes('010-') || 
@@ -125,7 +130,9 @@ export default function App() {
           c.name.includes('박민우') || 
           c.name.includes('김준서') ||
           c.role.includes('총감독') ||
-          c.role.includes('수석코치')
+          c.role.includes('수석코치') ||
+          (c.name === '김민국' && !c.career.includes('CKBA 농구대회 우승')) ||
+          parsed.some(coach => coach.career.some(item => item.includes('1급')))
         );
         if (hasOldCoaches) {
           localStorage.removeItem('teamcalgary_coaches');
@@ -187,6 +194,12 @@ export default function App() {
   });
 
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(() => {
+    const cleared = localStorage.getItem('teamcalgary_calendar_cleared_v2');
+    if (!cleared) {
+      localStorage.removeItem('teamcalgary_calendar_events');
+      localStorage.setItem('teamcalgary_calendar_cleared_v2', 'true');
+      return [];
+    }
     const saved = localStorage.getItem('teamcalgary_calendar_events');
     return saved ? JSON.parse(saved) : initialCalendarEvents;
   });
@@ -457,47 +470,23 @@ export default function App() {
               </div>
             </div>
 
-            {/* Address/Contact Details with School List */}
-            <div className="text-xs space-y-3">
-              <h4 className="font-black text-stone-300 uppercase tracking-wider text-[11px] mb-2">아카데미 연락 및 수업 안내</h4>
-              <p className="flex items-start space-x-2">
-                <MapPin className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                <span className="text-stone-400 leading-relaxed font-bold">캐나다 캘거리 (체육관 대관 강습 진행)</span>
-              </p>
-              
-              {/* Gym Locations */}
-              <div className="bg-stone-950/80 border border-stone-800 p-3.5 space-y-2.5 rounded-none shadow-xl">
-                <p className="text-xs font-black uppercase text-amber-500 tracking-widest font-sport italic">현재 강습 운영 체육관</p>
-                <div className="space-y-2 text-stone-300 font-sans">
-                  <div className="flex justify-between items-center border-b border-stone-900/80 pb-2">
-                    <span className="font-extrabold text-sm tracking-tight text-stone-100">JCS High School</span>
-                    <span className="text-[10px] font-black tracking-wider uppercase text-amber-400 bg-amber-500/10 px-2 py-0.5 border border-amber-500/15 font-sport italic">Saturday</span>
-                  </div>
-                  <div className="flex justify-between items-center border-b border-stone-900/80 pb-2">
-                    <span className="font-extrabold text-sm tracking-tight text-stone-100">St. Francis High School</span>
-                    <span className="text-[10px] font-black tracking-wider uppercase text-amber-400 bg-amber-500/10 px-2 py-0.5 border border-amber-500/15 font-sport italic">Sunday</span>
-                  </div>
-                  <div className="flex justify-between items-center pb-0.5">
-                    <span className="font-extrabold text-sm tracking-tight text-stone-100">Lycée Intl. de Calgary</span>
-                    <span className="text-[10px] font-black tracking-wider uppercase text-amber-400 bg-amber-500/10 px-2 py-0.5 border border-amber-500/15 font-sport italic">Summer</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1 pt-1">
+            {/* Contact details */}
+            <div className="text-xs space-y-4">
+              <h4 className="font-black text-stone-300 uppercase tracking-wider text-[11px]">공식 아카데미 연락처 및 이메일</h4>
+              <div className="space-y-2 pt-1">
                 <p className="flex items-center space-x-2">
-                  <Phone className="w-4 h-4 text-stone-500 shrink-0" />
-                  <span className="text-stone-400 font-mono font-bold">{academyInfo.phone} <span className="text-stone-500 text-[10px]">(대표상담)</span></span>
+                  <Phone className="w-4 h-5 text-stone-500 shrink-0" />
+                  <span className="text-stone-400 font-mono font-bold">{academyInfo.phone} <span className="text-stone-500 text-[10px] font-sans font-normal">(대표상담)</span></span>
                 </p>
                 <p className="flex items-center space-x-2">
-                  <Phone className="w-4 h-4 text-stone-500 shrink-0" />
-                  <span className="text-stone-400 font-mono font-bold">587-973-2006 <span className="text-stone-500 text-[10px]">(영어상담 한혜영 매니저)</span></span>
+                  <Phone className="w-4 h-5 text-stone-500 shrink-0" />
+                  <span className="text-stone-400 font-mono font-bold">587-973-2006 <span className="text-stone-500 text-[10px] font-sans font-normal">(영어상담)</span></span>
+                </p>
+                <p className="flex items-center space-x-2">
+                  <Mail className="w-4 h-5 text-stone-500 shrink-0" />
+                  <span className="text-stone-400 font-mono select-all font-bold">{academyInfo.email}</span>
                 </p>
               </div>
-              <p className="flex items-center space-x-2">
-                <Mail className="w-4 h-4 text-stone-500 shrink-0" />
-                <span className="text-stone-400 font-mono">{academyInfo.email}</span>
-              </p>
             </div>
 
             {/* Quick Links */}
@@ -542,7 +531,15 @@ export default function App() {
             <div className="space-y-1.5 text-left">
               <p>© 2026 {academyInfo.name}. Inspired by NBA Phoenix Suns. All Rights Reserved.</p>
               <p className="text-[11px] text-stone-500 font-sans tracking-wide">
-                🏀 법인 스포츠그라운드 소속 | 🤝 후원 : 캘거리한인농구협회 (CKBA)
+                🏀 법인 스포츠그라운드 소속
+              </p>
+              <p className="text-[11px] text-stone-400 font-sans tracking-wide flex flex-wrap items-center gap-x-2 gap-y-1.5 mt-1">
+                <span className="font-bold text-stone-500">🤝 후원 및 협력사 :</span>
+                <span className="px-1.5 py-0.5 bg-stone-900 border border-stone-800/60 text-stone-300 font-bold rounded text-[10px]">TD</span>
+                <span className="px-1.5 py-0.5 bg-stone-900 border border-stone-800/60 text-stone-300 font-bold rounded text-[10px]">WOW베이커리</span>
+                <span className="px-1.5 py-0.5 bg-stone-900 border border-stone-800/60 text-stone-300 font-bold rounded text-[10px]">캘거리한인농구협회 (CKBA)</span>
+                <span className="px-1.5 py-0.5 bg-stone-900 border border-stone-800/60 text-stone-300 font-bold rounded text-[10px]">SWIFT Medical Clinic & LK Pharmacy</span>
+                <span className="px-1.5 py-0.5 bg-stone-900 border border-stone-800/60 text-stone-300 font-bold rounded text-[10px]">홈투부동산</span>
               </p>
             </div>
             

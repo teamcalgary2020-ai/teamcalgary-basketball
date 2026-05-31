@@ -35,12 +35,16 @@ export default function GalleryNews({ articles, setArticles, calendarEvents = []
     time: string;
     description: string;
     type: CalendarEventType;
+    recurrence: 'none' | 'weekly_4' | 'weekly_8' | 'weekly_12' | 'weekly_16' | 'weekly_24' | 'daily_7' | 'daily_14' | 'custom_end';
+    recurrenceEndDate: string;
   }>({
     title: '',
     date: '',
     time: '',
     description: '',
-    type: 'regular',
+    type: 'spring',
+    recurrence: 'none',
+    recurrenceEndDate: '',
   });
 
   // Calendar Delete Confirm
@@ -93,28 +97,34 @@ export default function GalleryNews({ articles, setArticles, calendarEvents = []
   // Calendar Helpers
   const getEventBgColor = (type: CalendarEventType) => {
     switch (type) {
-      case 'regular': return 'bg-emerald-950/50 text-emerald-300 border-emerald-500/20 hover:border-emerald-500/40';
-      case 'special': return 'bg-purple-950/50 text-purple-300 border-purple-500/20 hover:border-purple-500/40';
-      case 'game': return 'bg-amber-950/50 text-amber-300 border-amber-500/20 hover:border-amber-500/40';
-      case 'off': return 'bg-zinc-900/60 text-zinc-400 border-zinc-800/80 hover:border-zinc-700/50';
+      case 'spring': return 'bg-emerald-950/80 text-emerald-355 border-emerald-500/40 hover:border-emerald-500/60 font-semibold';
+      case 'fall': return 'bg-amber-950/80 text-amber-300 border-amber-500/40 hover:border-amber-500/60 font-semibold';
+      case 'summer': return 'bg-teal-950/80 text-teal-300 border-teal-500/40 hover:border-teal-500/60 font-semibold';
+      case 'game': return 'bg-red-650 text-white border-red-500 font-extrabold shadow-lg shadow-red-950/50 animate-pulse scale-[1.03]';
+      case 'event': return 'bg-purple-650 text-purple-100 border-purple-500 font-extrabold shadow-md scale-[1.03]';
+      case 'off': return 'bg-zinc-900/80 text-zinc-400 border-zinc-800 hover:border-zinc-700/60 font-medium';
     }
   };
 
   const getEventBadgeColor = (type: CalendarEventType) => {
     switch (type) {
-      case 'regular': return 'bg-emerald-950 border border-emerald-550/30 text-emerald-400';
-      case 'special': return 'bg-purple-950 border border-purple-550/30 text-purple-400';
-      case 'game': return 'bg-orange-950/90 border border-orange-550/30 text-orange-400';
+      case 'spring': return 'bg-emerald-900/50 border border-emerald-550/30 text-emerald-400';
+      case 'fall': return 'bg-amber-900/50 border border-amber-550/30 text-amber-400';
+      case 'summer': return 'bg-teal-900/50 border border-teal-550/30 text-teal-400';
+      case 'game': return 'bg-gradient-to-r from-red-600 to-rose-600 border border-red-400 text-white font-extrabold text-xs px-3 py-1 shadow-md ring-2 ring-red-500/20';
+      case 'event': return 'bg-gradient-to-r from-purple-600 to-indigo-600 border border-purple-400 text-white font-extrabold text-xs px-3 py-1 shadow-md ring-2 ring-purple-500/20';
       case 'off': return 'bg-stone-900 border border-stone-800 text-stone-400';
     }
   };
 
   const getEventLabel = (type: CalendarEventType) => {
     switch (type) {
-      case 'regular': return '🏀 아카데미 훈련';
-      case 'special': return '✨ 아카데미 행사 & 특강';
-      case 'game': return '🏆 대회 & 친선 경기';
-      case 'off': return '🚫 정기 휴무 및 휴강';
+      case 'spring': return '🌸 봄 클래스';
+      case 'fall': return '🍂 가을 클래스';
+      case 'summer': return '☀️ 여름특강';
+      case 'game': return '🏆 대회';
+      case 'event': return '✨ 이벤트';
+      case 'off': return '🚫 휴강';
     }
   };
 
@@ -198,7 +208,9 @@ export default function GalleryNews({ articles, setArticles, calendarEvents = []
       date: dateStr || `${curYear}-${String(curMonth + 1).padStart(2, '0')}-01`,
       time: '',
       description: '',
-      type: 'regular',
+      type: 'spring',
+      recurrence: 'none',
+      recurrenceEndDate: '',
     });
     setEventEditorOpen(true);
   };
@@ -211,8 +223,21 @@ export default function GalleryNews({ articles, setArticles, calendarEvents = []
       time: evt.time || '',
       description: evt.description || '',
       type: evt.type,
+      recurrence: 'none',
+      recurrenceEndDate: '',
     });
     setEventEditorOpen(true);
+  };
+
+  // Helper to shift Date safely
+  const getFutureDateString = (startDateStr: string, daysOffset: number): string => {
+    const [year, month, day] = startDateStr.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    date.setDate(date.getDate() + daysOffset);
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   };
 
   const handleSaveEvent = (e: React.FormEvent) => {
@@ -229,11 +254,70 @@ export default function GalleryNews({ articles, setArticles, calendarEvents = []
       );
       setCalendarEvents(updated);
     } else {
-      const newEvt: CalendarEvent = {
-        id: `cal-${Date.now()}`,
-        ...eventForm,
-      };
-      setCalendarEvents([newEvt, ...calendarEvents]);
+      // Handle recurrence generation
+      const newEvents: CalendarEvent[] = [];
+      const baseIdStr = `cal-${Date.now()}`;
+
+      if (eventForm.recurrence === 'none') {
+        newEvents.push({
+          id: baseIdStr,
+          title: eventForm.title,
+          date: eventForm.date,
+          time: eventForm.time,
+          description: eventForm.description,
+          type: eventForm.type,
+        });
+      } else {
+        let maxCount = 1;
+        let isDaily = false;
+        let isCustomEnd = false;
+
+        if (eventForm.recurrence === 'weekly_4') maxCount = 4;
+        else if (eventForm.recurrence === 'weekly_8') maxCount = 8;
+        else if (eventForm.recurrence === 'weekly_12') maxCount = 12;
+        else if (eventForm.recurrence === 'weekly_16') maxCount = 16;
+        else if (eventForm.recurrence === 'weekly_24') maxCount = 24;
+        else if (eventForm.recurrence === 'daily_7') { maxCount = 7; isDaily = true; }
+        else if (eventForm.recurrence === 'daily_14') { maxCount = 14; isDaily = true; }
+        else if (eventForm.recurrence === 'custom_end') { isCustomEnd = true; }
+
+        if (isCustomEnd) {
+          const endDate = eventForm.recurrenceEndDate || eventForm.date;
+          let currentOffset = 0;
+          let currentCreatedDate = eventForm.date;
+          
+          while (currentCreatedDate <= endDate) {
+            newEvents.push({
+              id: `${baseIdStr}-${currentOffset}`,
+              title: eventForm.title,
+              date: currentCreatedDate,
+              time: eventForm.time,
+              description: eventForm.description,
+              type: eventForm.type,
+            });
+            currentOffset += 7;
+            currentCreatedDate = getFutureDateString(eventForm.date, currentOffset);
+            
+            // Safety guard: max 52 occurrences (1 year limit) to prevent browser-hanging loops
+            if (newEvents.length >= 52) break;
+          }
+        } else {
+          for (let i = 0; i < maxCount; i++) {
+            const daysOffset = isDaily ? i : i * 7;
+            const targetDateStr = getFutureDateString(eventForm.date, daysOffset);
+            newEvents.push({
+              id: `${baseIdStr}-${i}`,
+              title: eventForm.title,
+              date: targetDateStr,
+              time: eventForm.time,
+              description: eventForm.description,
+              type: eventForm.type,
+            });
+          }
+        }
+      }
+
+      setCalendarEvents([...newEvents, ...calendarEvents]);
     }
     setEventEditorOpen(false);
     setEditingEvent(null);
@@ -450,10 +534,12 @@ export default function GalleryNews({ articles, setArticles, calendarEvents = []
                 <span className="text-[10px] uppercase font-black tracking-wider text-zinc-500 mr-2 block">필터 분류:</span>
                 {[
                   { id: 'all', label: '목록 전체' },
-                  { id: 'regular', label: '🏀 훈련' },
-                  { id: 'special', label: '✨ 특강/행사' },
-                  { id: 'game', label: '🏆 시합/대회' },
-                  { id: 'off', label: '🚫 휴강/휴무' },
+                  { id: 'spring', label: '🌸 봄 클래스' },
+                  { id: 'fall', label: '🍂 가을 클래스' },
+                  { id: 'summer', label: '☀️ 여름특강' },
+                  { id: 'game', label: '🏆 대회' },
+                  { id: 'event', label: '✨ 이벤트' },
+                  { id: 'off', label: '🚫 휴강' },
                 ].map((cat) => (
                   <button
                     key={cat.id}
@@ -538,7 +624,7 @@ export default function GalleryNews({ articles, setArticles, calendarEvents = []
                         {filteredDayEvents.slice(0, 2).map((evt) => (
                           <div
                             key={evt.id}
-                            className={`px-1.5 py-0.5 rounded text-[9px] font-black tracking-tight truncate border leading-none transition-all ${getEventBgColor(evt.type)}`}
+                            className={`px-2 py-0.5 sm:py-1 rounded text-[11px] sm:text-xs font-black tracking-tight truncate border leading-normal transition-all ${getEventBgColor(evt.type)}`}
                             title={evt.title}
                           >
                             {evt.title}
@@ -901,12 +987,51 @@ export default function GalleryNews({ articles, setArticles, calendarEvents = []
                     onChange={(e) => setEventForm({ ...eventForm, type: e.target.value as CalendarEventType })}
                     className="w-full px-3 py-2 bg-stone-950 border border-stone-850 focus:border-orange-500/50 rounded-xl text-xs text-white"
                   >
-                    <option value="regular">🏀 아카데미 훈련 (Regular Training)</option>
-                    <option value="special">✨ 아카데미 행사 & 특강 (Academy Event)</option>
-                    <option value="game">🏆 대회 & 친선 경기 (Tournament/Match)</option>
-                    <option value="off">🚫 정기 휴무 및 휴강 (Off/Holiday)</option>
+                    <option value="spring">🌸 봄 클래스 (Spring Class)</option>
+                    <option value="fall">🍂 가을 클래스 (Fall Class)</option>
+                    <option value="summer">☀️ 여름특강 (Summer Special)</option>
+                    <option value="game">🏆 대회 (Competition/Tournament)</option>
+                    <option value="event">✨ 이벤트 (Special Event)</option>
+                    <option value="off">🚫 휴강 (Class Off)</option>
                   </select>
                 </div>
+
+                {/* Recurrence Setup (Show only for additions) */}
+                {!editingEvent && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-black uppercase text-zinc-500 tracking-wider">🗓️ 반복 일정 설정 (선택)</label>
+                      <select
+                        value={eventForm.recurrence}
+                        onChange={(e) => setEventForm({ ...eventForm, recurrence: e.target.value as any })}
+                        className="w-full px-3 py-2 bg-stone-950 border border-stone-850 focus:border-orange-500/50 rounded-xl text-xs text-white"
+                      >
+                        <option value="none">단발성 일정 (반복 없음)</option>
+                        <option value="weekly_4">매주 반복 (4주 / 4회)</option>
+                        <option value="weekly_8">매주 반복 (8주 / 8회)</option>
+                        <option value="weekly_12">매주 반복 (12주 / 12회)</option>
+                        <option value="weekly_16">매주 반복 (16주 / 16회)</option>
+                        <option value="weekly_24">매주 반복 (24주 / 24회)</option>
+                        <option value="daily_7">매일 연속 반복 (7일간)</option>
+                        <option value="daily_14">매일 연속 반복 (14일간)</option>
+                        <option value="custom_end">매주 요일 반복 (종료 날짜 지정)</option>
+                      </select>
+                    </div>
+
+                    {eventForm.recurrence === 'custom_end' && (
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-black uppercase text-zinc-500 tracking-wider">반복 종료 날짜*</label>
+                        <input
+                          type="date"
+                          required
+                          value={eventForm.recurrenceEndDate}
+                          onChange={(e) => setEventForm({ ...eventForm, recurrenceEndDate: e.target.value })}
+                          className="w-full px-3 py-2 bg-stone-950 border border-stone-850 focus:border-orange-500/50 rounded-xl text-xs text-white"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Description */}
                 <div className="space-y-1">
